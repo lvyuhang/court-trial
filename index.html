@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>试玩</title><link rel="icon" href="data:,">
+<style>html,body{height:100%;margin:0;background:#04101f;color:#e8f1ff;font:16px/1.7 -apple-system,"PingFang SC",sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center}i{display:block;width:180px;height:3px;margin:16px auto 0;border-radius:3px;background:linear-gradient(90deg,#d9ff5a 40%,#1c2f49 0) 0/250% 100%;animation:a 1.2s linear infinite}@keyframes a{from{background-position:100%}to{background-position:0}}.still i{display:none}</style>
+<div id="box"><span id="say">正在打开</span><i></i></div>
+<script>
+(async()=>{
+ const box=document.getElementById('box'),say=(t)=>{box.className='still';document.getElementById('say').textContent=t}
+ const store='yujing.link:'+new URL('./',location.href).pathname
+ const from=/^#k=([\w-]{40,})$/.exec(location.hash)
+ let kept='';try{kept=sessionStorage.getItem(store)||''}catch{}
+ const key=from?from[1]:kept
+ if(!key)return say('需要完整链接')
+ if(!navigator.serviceWorker||!window.DecompressionStream)return say('这个浏览器打不开，请复制完整链接，用 Safari 打开')
+ try{
+  await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.ready
+  const answer=await new Promise((done,fail)=>{
+   const line=new MessageChannel();line.port1.onmessage=e=>done(e.data)
+   setTimeout(()=>fail(Error('timeout')),30000)
+   reg.active.postMessage({unlock:key},[line.port2])
+  })
+  if(answer==='no'){try{sessionStorage.removeItem(store)}catch{}return say('需要完整链接')}
+  if(answer!=='ok')return say('网络不通，请刷新重试')
+  for(let i=0;i<100&&!navigator.serviceWorker.controller;i++)await new Promise(r=>setTimeout(r,50))
+  try{sessionStorage.setItem(store,key)}catch{}
+  const q=new URLSearchParams(location.search)
+  if(!q.has('perf'))q.set('perf','1')
+  // A worker that was stopped in between would only show this page again.
+  const tries=+(history.state?.tries||0)
+  if(tries>4)return say('打开失败，请关掉页面重新点链接')
+  history.replaceState({tries:tries+1},'',location.pathname+'?'+q)
+  location.reload()
+ }catch(e){say('打开失败，请刷新重试')}
+})()
+</script></html>
