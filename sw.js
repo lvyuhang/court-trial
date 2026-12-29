@@ -15,6 +15,11 @@ async function start(text){
  const files=JSON.parse(new TextDecoder().decode(await unlock(key,await take('index','no-cache'))))
  open={key,files};return open
 }
+// A new page gets the newest build, even from a worker that opened an older one.
+function renew(){
+ const {key}=open
+ return Promise.race([take('index','no-cache').then(d=>unlock(key,d)).then(d=>{open={key,files:JSON.parse(new TextDecoder().decode(d))}}),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})
+}
 self.addEventListener('install',()=>self.skipWaiting())
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('message',e=>{
@@ -55,5 +60,5 @@ self.addEventListener('fetch',e=>{
  if(name.startsWith('d/')||name==='sw.js')return
  // Without the key every page is the public one, which asks for the full link.
  if(req.mode==='navigate'&&!open){e.respondWith(fetch(scope,{cache:'no-cache'}));return}
- e.respondWith(serve(req,name).catch(x=>new Response(String(x?.message||x),{status:503})))
+ e.respondWith((req.mode==='navigate'?renew():Promise.resolve()).then(()=>serve(req,name)).catch(x=>new Response(String(x?.message||x),{status:503})))
 })
