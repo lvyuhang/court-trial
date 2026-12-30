@@ -1,6 +1,8 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>试玩</title><link rel="icon" href="data:,">
-<style>html,body{height:100%;margin:0;background:#04101f;color:#e8f1ff;font:16px/1.7 -apple-system,"PingFang SC",sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center}i{display:block;width:180px;height:3px;margin:16px auto 0;border-radius:3px;background:linear-gradient(90deg,#d9ff5a 40%,#1c2f49 0) 0/250% 100%;animation:a 1.2s linear infinite}@keyframes a{from{background-position:100%}to{background-position:0}}.still i{display:none}</style>
-<div id="box"><span id="say">正在打开</span><i></i></div>
+<style>html,body{height:100%;margin:0;background:#0e1c2c;color:#e8f1ff;font:16px/1.7 -apple-system,"PingFang SC",sans-serif;overflow:hidden}#page{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}i{display:block;position:relative;overflow:hidden;width:200px;height:2px;margin:14px auto 0;background:#ffffff1f}i:after{content:"";position:absolute;inset:0 60% 0 0;background:#d9ff5a;animation:a 1.3s ease-in-out infinite}@keyframes a{from{transform:translateX(-100%)}to{transform:translateX(250%)}}.still i{display:none}
+/* The game lies on its side in a phone held upright, so the wait does too. A message to read stays upright. */
+@media(orientation:portrait) and (pointer:coarse){#page:has(#box:not(.still)){inset:auto;left:0;top:0;width:100vh;height:100vw;width:100dvh;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}</style>
+<div id="page"><div id="box"><span id="say">正在打开</span><i></i></div></div>
 <script>
 (async()=>{
  const box=document.getElementById('box'),say=(t)=>{box.className='still';document.getElementById('say').textContent=t}
