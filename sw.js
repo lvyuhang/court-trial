@@ -6,9 +6,15 @@ async function unlock(key,data){
  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12)))
 }
 async function take(id,cache){
- const res=await fetch(scope+'d/'+id,{cache})
- if(!res.ok)throw Error('HTTP '+res.status)
- return new Uint8Array(await res.arrayBuffer())
+ // A phone on the move drops a request now and then: ask twice more before giving up.
+ for(let i=0;;i++)try{
+  const res=await fetch(scope+'d/'+id,{cache})
+  if(!res.ok)throw Error('HTTP '+res.status)
+  return new Uint8Array(await res.arrayBuffer())
+ }catch(x){
+  if(i>1||id==='index')throw x
+  await new Promise(r=>setTimeout(r,500+1000*i))
+ }
 }
 async function start(text){
  const key=await crypto.subtle.importKey('raw',unb64(text),'AES-GCM',false,['decrypt'])
@@ -53,6 +59,13 @@ async function serve(req,name){
  }
  return new Response(req.method==='HEAD'?null:body,{headers})
 }
+// A page that could not be fetched says so and offers the way on, instead of a white sheet.
+const lost=()=>new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>超实羽毛球</title>
+<style>html,body{height:100%;margin:0;background:#0e1c2c;color:#e8f1ff;font:17px/1.7 -apple-system,"PingFang SC",sans-serif;overflow:hidden}#page{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}b{font-size:24px}button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:11px 30px;margin:0 6px;background:#d9ff5a;color:#102122}button+button{background:#22344c;color:#e8f1ff}
+@media(orientation:portrait) and (pointer:coarse){#page{inset:auto;left:0;top:0;width:100vh;height:100vw;width:100dvh;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}</style>
+<div id="page"><div><b>网络断了</b><br>连上网以后，点“重试”接着玩</div><div><button id="again">重试</button><button id="home">回首页</button></div></div>
+<script>const again=()=>location.reload();document.getElementById('again').onclick=again;document.getElementById('home').onclick=()=>location.replace('./');addEventListener('online',again);
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data!=='locked')return;const k=sessionStorage.getItem('yujing.link:'+new URL('./',location.href).pathname);if(k)e.source.postMessage({unlock:k},[new MessageChannel().port2])})</script></html>`,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
 self.addEventListener('fetch',e=>{
  const {request:req}=e,url=new URL(req.url)
  if(!url.href.startsWith(scope)||!['GET','HEAD'].includes(req.method))return
@@ -60,5 +73,5 @@ self.addEventListener('fetch',e=>{
  if(name.startsWith('d/')||name==='sw.js')return
  // Without the key every page is the public one, which asks for the full link.
  if(req.mode==='navigate'&&!open){e.respondWith(fetch(scope,{cache:'no-cache'}));return}
- e.respondWith((req.mode==='navigate'?renew():Promise.resolve()).then(()=>serve(req,name)).catch(x=>new Response(String(x?.message||x),{status:503})))
+ e.respondWith((req.mode==='navigate'?renew():Promise.resolve()).then(()=>serve(req,name)).catch(x=>req.mode==='navigate'?lost():new Response(String(x?.message||x),{status:503})))
 })

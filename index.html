@@ -25,7 +25,6 @@
   for(let i=0;i<100&&!navigator.serviceWorker.controller;i++)await new Promise(r=>setTimeout(r,50))
   try{sessionStorage.setItem(store,key)}catch{}
   const q=new URLSearchParams(location.search)
-  if(!q.has('perf'))q.set('perf','1')
   // A worker that was stopped in between would only show this page again.
   const tries=+(history.state?.tries||0)
   if(tries>4)return say('打开失败，请关掉页面重新点链接')
